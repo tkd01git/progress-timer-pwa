@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="進捗タイマー" />
+  <title>進捗タイマー</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --sub: #6b7280;
+      --line: #dbe2ea;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --ok: #16a34a;
+      --warn: #f59e0b;
+      --idle: #9ca3af;
+      --danger: #dc2626;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 0 40px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+    }
+    p.lead {
+      margin: 0 0 20px;
+      color: var(--sub);
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .section-title h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .small {
+      color: var(--sub);
+      font-size: 13px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--sub);
+    }
+    select, input, button {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      font-size: 16px;
+      background: #fff;
+    }
+    button {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    button.danger {
+      background: var(--danger);
+    }
+    .row {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr;
+      margin-bottom: 12px;
+    }
+    .timer-display {
+      text-align: center;
+      font-size: 56px;
+      font-weight: 700;
+      margin: 6px 0 14px;
+      letter-spacing: 1px;
+    }
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-idle { background: #f3f4f6; color: #4b5563; }
+    .status-doing { background: #fef3c7; color: #92400e; }
+    .status-done { background: #dcfce7; color: #166534; }
+    .list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .item {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item-title {
+      font-weight: 700;
+    }
+    .muted { color: var(--sub); font-size: 13px; }
+    .empty {
+      color: var(--sub);
+      font-size: 14px;
+      padding: 12px;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      text-align: center;
+    }
+    .footer-note {
+      margin-top: 18px;
+      color: var(--sub);
+      font-size: 12px;
+      text-align: center;
+    }
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>進捗タイマー</h1>
+    <p class="lead">プルダウンで進捗を管理しながら、タイマーも使えるPWAの土台です。</p>
+
+    <div class="grid">
+      <section class="card">
+        <div class="section-title">
+          <h2>進捗管理</h2>
+          <span class="small">保存は自動</span>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="taskSelect">項目</label>
+            <select id="taskSelect">
+              <option>研究</option>
+              <option>授業課題</option>
+              <option>読書</option>
+              <option>筋トレ</option>
+              <option>陸上</option>
+            </select>
+          </div>
+          <div>
+            <label for="statusSelect">進捗</label>
+            <select id="statusSelect">
+              <option value="未着手">未着手</option>
+              <option value="進行中">進行中</option>
+              <option value="完了">完了</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="saveProgressBtn">この状態を保存</button>
+        </div>
+
+        <div id="progressList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>タイマー</h2>
+          <span id="timerTargetLabel" class="small">対象: 研究</span>
+        </div>
+
+        <label for="timerTaskSelect">どの項目に使うか</label>
+        <select id="timerTaskSelect">
+          <option>研究</option>
+          <option>授業課題</option>
+          <option>読書</option>
+          <option>筋トレ</option>
+          <option>陸上</option>
+        </select>
+
+        <label for="minutesSelect" style="margin-top:12px;">時間</label>
+        <select id="minutesSelect">
+          <option value="5">5分</option>
+          <option value="15">15分</option>
+          <option value="25" selected>25分</option>
+          <option value="50">50分</option>
+          <option value="60">60分</option>
+        </select>
+
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <div class="button-row">
+          <button id="startBtn">開始</button>
+          <button id="pauseBtn" class="secondary">一時停止</button>
+          <button id="resetBtn" class="danger">リセット</button>
+        </div>
+
+        <div id="timerHistory" class="list" style="margin-top:16px;"></div>
+      </section>
+    </div>
+
+    <p class="footer-note">このバージョンは土台です。後で「項目の追加」「通知」「集計」などを足せます。</p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'progress-timer-pwa-v1';
+    const state = {
+      progress: [],
+      sessions: [],
+      timer: {
+        targetTask: '研究',
+        totalSeconds: 25 * 60,
+        remainingSeconds: 25 * 60,
+        intervalId: null,
+        isRunning: false,
+      }
+    };
+
+    const taskSelect = document.getElementById('taskSelect');
+    const statusSelect = document.getElementById('statusSelect');
+    const saveProgressBtn = document.getElementById('saveProgressBtn');
+    const progressList = document.getElementById('progressList');
+
+    const timerTaskSelect = document.getElementById('timerTaskSelect');
+    const minutesSelect = document.getElementById('minutesSelect');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerTargetLabel = document.getElementById('timerTargetLabel');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const timerHistory = document.getElementById('timerHistory');
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        progress: state.progress,
+        sessions: state.sessions,
+        timer: {
+          targetTask: state.timer.targetTask,
+          totalSeconds: state.timer.totalSeconds,
+          remainingSeconds: state.timer.remainingSeconds,
+        }
+      }));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        state.progress = parsed.progress || [];
+        state.sessions = parsed.sessions || [];
+        if (parsed.timer) {
+          state.timer.targetTask = parsed.timer.targetTask || state.timer.targetTask;
+          state.timer.totalSeconds = parsed.timer.totalSeconds || state.timer.totalSeconds;
+          state.timer.remainingSeconds = parsed.timer.remainingSeconds || state.timer.remainingSeconds;
+        }
+      } catch (e) {
+        console.error('load failed', e);
+      }
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function statusClass(status) {
+      if (status === '完了') return 'status-done';
+      if (status === '進行中') return 'status-doing';
+      return 'status-idle';
+    }
+
+    function renderProgress() {
+      if (state.progress.length === 0) {
+        progressList.innerHTML = '<div class="empty">まだ保存された進捗はありません。</div>';
+        return;
+      }
+      progressList.innerHTML = state.progress
+        .slice()
+        .sort((a,b) => b.updatedAt - a.updatedAt)
+        .map(item => `
+          <div class="item">
+            <div class="item-top">
+              <div class="item-title">${item.task}</div>
+              <span class="status-pill ${statusClass(item.status)}">${item.status}</span>
+            </div>
+            <div class="muted">最終更新: ${formatDate(item.updatedAt)}</div>
+          </div>
+        `).join('');
+    }
+
+    function renderSessions() {
+      if (state.sessions.length === 0) {
+        timerHistory.innerHTML = '<div class="empty">まだタイマー履歴はありません。</div>';
+        return;
+      }
+      timerHistory.innerHTML = state.sessions
+        .slice(-5)
+        .reverse()
+        .map(item => `
+          <div class="item">
+            <div class="item-top">
+              <div class="item-title">${item.task}</div>
+              <div>${item.minutes}分</div>
+            </div>
+            <div class="muted">完了: ${formatDate(item.finishedAt)}</div>
+          </div>
+        `).join('');
+    }
+
+    function renderTimer() {
+      timerDisplay.textContent = formatTime(state.timer.remainingSeconds);
+      timerTargetLabel.textContent = `対象: ${state.timer.targetTask}`;
+      timerTaskSelect.value = state.timer.targetTask;
+      minutesSelect.value = String(Math.round(state.timer.totalSeconds / 60));
+    }
+
+    function upsertProgress(task, status) {
+      const existing = state.progress.find(p => p.task === task);
+      if (existing) {
+        existing.status = status;
+        existing.updatedAt = Date.now();
+      } else {
+        state.progress.push({ task, status, updatedAt: Date.now() });
+      }
+      saveState();
+      renderProgress();
+    }
+
+    function resetTimer(newMinutes = Number(minutesSelect.value)) {
+      clearInterval(state.timer.intervalId);
+      state.timer.isRunning = false;
+      state.timer.intervalId = null;
+      state.timer.totalSeconds = newMinutes * 60;
+      state.timer.remainingSeconds = newMinutes * 60;
+      state.timer.targetTask = timerTaskSelect.value;
+      saveState();
+      renderTimer();
+    }
+
+    function completeTimer() {
+      clearInterval(state.timer.intervalId);
+      state.timer.isRunning = false;
+      state.timer.intervalId = null;
+      const minutes = Math.round(state.timer.totalSeconds / 60);
+      state.sessions.push({
+        task: state.timer.targetTask,
+        minutes,
+        finishedAt: Date.now()
+      });
+      if (Notification && Notification.permission === 'granted') {
+        new Notification('タイマー終了', { body: `${state.timer.targetTask} の ${minutes}分が終わりました。` });
+      }
+      upsertProgress(state.timer.targetTask, '進行中');
+      saveState();
+      renderSessions();
+      renderTimer();
+      alert(`${state.timer.targetTask} のタイマーが終わりました。`);
+    }
+
+    saveProgressBtn.addEventListener('click', () => {
+      upsertProgress(taskSelect.value, statusSelect.value);
+    });
+
+    timerTaskSelect.addEventListener('change', () => {
+      state.timer.targetTask = timerTaskSelect.value;
+      saveState();
+      renderTimer();
+    });
+
+    minutesSelect.addEventListener('change', () => resetTimer(Number(minutesSelect.value)));
+
+    startBtn.addEventListener('click', async () => {
+      state.timer.targetTask = timerTaskSelect.value;
+      if (Notification && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+      if (state.timer.isRunning) return;
+      state.timer.isRunning = true;
+      state.timer.intervalId = setInterval(() => {
+        state.timer.remainingSeconds -= 1;
+        if (state.timer.remainingSeconds <= 0) {
+          state.timer.remainingSeconds = 0;
+          renderTimer();
+          completeTimer();
+          return;
+        }
+        saveState();
+        renderTimer();
+      }, 1000);
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      clearInterval(state.timer.intervalId);
+      state.timer.isRunning = false;
+      state.timer.intervalId = null;
+      saveState();
+      renderTimer();
+    });
+
+    resetBtn.addEventListener('click', () => resetTimer(Number(minutesSelect.value)));
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
+    }
+
+    loadState();
+    renderProgress();
+    renderSessions();
+    renderTimer();
+  </script>
+</body>
+</html>
